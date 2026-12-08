@@ -1,0 +1,8 @@
+# The GUI and synchronization engine use only the Python standard library.
+# Optional Windows service support:
+pywin32>=306
+# EXE build support:
+pyinstaller>=6.0
+# Optional AES-GCM transfer encryption:
+cryptography>=43.0.0
+Send2Trash>=1.8.3

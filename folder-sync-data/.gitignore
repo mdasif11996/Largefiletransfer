@@ -1,0 +1,14 @@
+build/
+dist/
+__pycache__/
+*.pyc
+*.spec
+license.key
+activations.json
+*.log
+sync_audit.jsonl
+*.jsonl
+venv/
+FolderSyncTool.egg-info/
+*.pyd
+Thumbs.db
