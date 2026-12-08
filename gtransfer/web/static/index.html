@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GTransfer — Large File Transfer via Gmail &amp; Git</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">GT</div>
+        <div>
+          <h1>GTransfer</h1>
+          <p class="subtitle">Large file transfer from anywhere to anywhere via Gmail &amp; Git</p>
+        </div>
+      </div>
+      <div class="status-pill" id="connectionBadge">
+        <span class="dot"></span>
+        <span id="connectionText">Checking connection...</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="send">Send File</button>
+      <button class="tab" data-tab="receive">Receive / Web Link</button>
+      <button class="tab" data-tab="browse">Deliveries</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+
+    <main>
+      <!-- SEND PANEL -->
+      <section id="tab-send" class="panel active">
+        <div class="card">
+          <h2>Send Large File</h2>
+          <p class="muted">Splits files into SHA-256 verified, optionally AES-256-GCM encrypted chunks under Gmail &amp; Git limits.</p>
+
+          <form id="sendForm">
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="sendFile" required />
+              <div class="dropzone-content">
+                <div class="drop-icon">&#8682;</div>
+                <strong id="selectedFileName">Drop any large file here or click to browse</strong>
+                <span class="muted" id="selectedFileMeta">Supports multi-GB files with streaming chunking</span>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <label>
+                <span>Transport Mode</span>
+                <select id="sendMode">
+                  <option value="gmail_smtp">Gmail SMTP / IMAP (App Password)</option>
+                  <option value="gmail_api">Gmail API (OAuth 2.0)</option>
+                  <option value="git">Git + Shareable Web Link (+ Gmail Alert)</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Recipient Email <small class="muted">(blank = self)</small></span>
+                <input type="email" id="sendRecipient" placeholder="recipient@gmail.com" />
+              </label>
+            </div>
+
+            <div class="grid-3">
+              <label>
+                <span>Encryption Password <small class="muted">(optional AES-256)</small></span>
+                <input type="password" id="sendPassword" placeholder="Leave blank for unencrypted" />
+              </label>
+
+              <label>
+                <span>Chunk Size (MiB, max 18)</span>
+                <input type="number" id="sendChunkMb" min="1" max="18" value="16" />
+              </label>
+
+              <div class="toggles">
+                <label class="checkbox">
+                  <input type="checkbox" id="sendCompress" />
+                  <span>Gzip Compress</span>
+                </label>
+                <label class="checkbox" id="draftsToggleWrap">
+                  <input type="checkbox" id="sendDrafts" />
+                  <span>Save to Gmail Drafts only</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="gitSendOptions" class="grid-2 hidden">
+              <label>
+                <span>Git Repo URL <small class="muted">(uses Settings if blank)</small></span>
+                <input type="text" id="sendGitRepo" placeholder="https://github.com/user/transfers.git" />
+              </label>
+              <label>
+                <span>Public Web Link Base <small class="muted">(e.g. GitHub Pages URL)</small></span>
+                <input type="url" id="sendPublicWebUrl" placeholder="https://user.github.io/largefiletransfer" />
+              </label>
+            </div>
+
+            <label>
+              <span>Message / Note <small class="muted">(optional)</small></span>
+              <input type="text" id="sendNote" placeholder="Here is the archive you requested..." />
+            </label>
+
+            <button type="submit" class="btn primary" id="sendBtn">Start Transfer</button>
+          </form>
+
+          <div id="sendProgressBox" class="progress-box hidden">
+            <div class="progress-header">
+              <span id="sendStageLabel">Uploading...</span>
+              <span id="sendPercentLabel">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="sendProgressBar"></div></div>
+            <p class="muted" id="sendMessageLabel"></p>
+          </div>
+
+          <div id="sendResultBox" class="result-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- RECEIVE PANEL -->
+      <section id="tab-receive" class="panel">
+        <div class="card">
+          <h2>Receive &amp; Reassemble</h2>
+          <p class="muted">Paste a Transfer ID (<code>gt_...</code>), a Git repo URL, or a shared Git/Web Link. Works with a backend server or directly in-browser for public GitHub/GitLab links.</p>
+
+          <form id="receiveForm">
+            <div class="grid-2">
+              <label>
+                <span>Transfer ID, Git URL, or Web Link</span>
+                <input type="text" id="receiveRef" required placeholder="gt_20261208_... or https://github.com/user/repo/tree/gtransfer/..." />
+              </label>
+
+              <label>
+                <span>Transport Mode</span>
+                <select id="receiveMode">
+                  <option value="auto">Auto-detect</option>
+                  <option value="gmail_smtp">Gmail SMTP / IMAP</option>
+                  <option value="gmail_api">Gmail API (OAuth 2.0)</option>
+                  <option value="git">Git / Public Git Web Link</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label>
+                <span>Decryption Password <small class="muted">(if encrypted)</small></span>
+                <input type="password" id="receivePassword" placeholder="Enter transfer password" />
+              </label>
+
+              <label>
+                <span>Git Repo Override <small class="muted">(optional)</small></span>
+                <input type="text" id="receiveGitRepo" placeholder="https://github.com/user/transfers.git" />
+              </label>
+            </div>
+
+            <button type="submit" class="btn primary" id="receiveBtn">Fetch, Verify &amp; Download</button>
+          </form>
+
+          <div id="receiveProgressBox" class="progress-box hidden">
+            <div class="progress-header">
+              <span id="receiveStageLabel">Fetching...</span>
+              <span id="receivePercentLabel">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="receiveProgressBar"></div></div>
+            <p class="muted" id="receiveMessageLabel"></p>
+          </div>
+
+          <div id="receiveResultBox" class="result-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- DELIVERIES PANEL -->
+      <section id="tab-browse" class="panel">
+        <div class="card">
+          <div class="panel-header">
+            <div>
+              <h2>Deliveries</h2>
+              <p class="muted">Discover transfers stored in Gmail or on a Git remote.</p>
+            </div>
+            <div class="inline-controls">
+              <select id="browseMode">
+                <option value="gmail_smtp">Gmail IMAP</option>
+                <option value="gmail_api">Gmail API</option>
+                <option value="git">Git Remote</option>
+              </select>
+              <button class="btn secondary" id="refreshListBtn">Refresh</button>
+            </div>
+          </div>
+
+          <div id="deliveriesList" class="deliveries-list">
+            <p class="muted">Click Refresh to load transfers.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS PANEL -->
+      <section id="tab-settings" class="panel">
+        <div class="card">
+          <h2>Configuration &amp; Connections</h2>
+          <p class="muted">Configure Gmail App Password, Gmail API OAuth 2.0, Git Web Link hosting, or a remote backend URL when using GitHub Pages.</p>
+
+          <div class="subcard">
+            <h3>Backend Server URL <small class="muted">(for GitHub Pages / Static Web Link)</small></h3>
+            <div class="grid-2">
+              <label>
+                <span>API Base URL <small class="muted">(leave blank for same-origin)</small></span>
+                <input type="url" id="apiBaseInput" placeholder="http://127.0.0.1:8787" />
+              </label>
+              <div class="align-end">
+                <button type="button" class="btn secondary" id="saveApiBaseBtn">Apply &amp; Test Connection</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="settingsForm">
+            <div class="subcard">
+              <h3>1. Gmail SMTP / IMAP (App Password)</h3>
+              <div class="grid-2">
+                <label>
+                  <span>Gmail Address</span>
+                  <input type="email" id="cfgEmail" placeholder="you@gmail.com" />
+                </label>
+                <label>
+                  <span>Google App Password (16 chars)</span>
+                  <input type="password" id="cfgAppPassword" placeholder="xxxx xxxx xxxx xxxx" />
+                </label>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <h3>2. Gmail API (OAuth 2.0)</h3>
+              <p class="muted" id="oauthStatusText">Checking OAuth credentials status...</p>
+              <div class="grid-2">
+                <label>
+                  <span>Upload Google <code>credentials.json</code></span>
+                  <input type="file" id="oauthCredsFile" accept=".json,application/json" />
+                </label>
+                <div class="align-end">
+                  <button type="button" class="btn secondary" id="oauthAuthorizeBtn">Authorize Google Account</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <h3>3. Git Transport &amp; Web Link</h3>
+              <div class="grid-2">
+                <label>
+                  <span>Default Git Remote URL</span>
+                  <input type="text" id="cfgGitRepo" placeholder="https://github.com/user/transfers.git" />
+                </label>
+                <label>
+                  <span>Git Access Token <small class="muted">(optional, for private repos)</small></span>
+                  <input type="password" id="cfgGitToken" placeholder="ghp_..." />
+                </label>
+              </div>
+              <div class="grid-2">
+                <label>
+                  <span>Public Web App / GitHub Pages URL</span>
+                  <input type="url" id="cfgPublicWebUrl" placeholder="https://user.github.io/largefiletransfer" />
+                </label>
+                <label>
+                  <span>Default Chunk Size (MiB)</span>
+                  <input type="number" id="cfgChunkMb" min="1" max="18" value="16" />
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn primary">Save Settings</button>
+          </form>
+          <div id="settingsStatus" class="result-box hidden"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

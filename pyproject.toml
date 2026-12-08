@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gtransfer"
+version = "1.0.0"
+description = "Large file transfer from anywhere to anywhere using Gmail (SMTP/IMAP & Gmail API OAuth2) and Git Web Links"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.12",
+    "cryptography>=43.0.0",
+    "click>=8.1.7",
+    "rich>=13.9.0",
+    "google-api-python-client>=2.149.0",
+    "google-auth-httplib2>=0.2.0",
+    "google-auth-oauthlib>=1.2.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+gtransfer = "gtransfer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["gtransfer*"]
+
+[tool.setuptools.package-data]
+gtransfer = ["web/static/*"]

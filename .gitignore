@@ -1,0 +1,26 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & build
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Sensitive credentials & tokens (NEVER commit!)
+credentials.json
+token.json
+*.env
+.env.*
+.gtransfer/
+
+# Temporary transfer artifacts
+downloads/
+uploads/
+*.part
+*.gtransfer.tmp/
