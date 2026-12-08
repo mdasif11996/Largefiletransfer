@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "transfer_id": "gt_20261208_a97160dc",
+  "original_filename": "FolderSyncToolSetup.exe",
+  "total_size": 8921975,
+  "file_sha256": "8cfc60e33a07d202589ff3835689516250d16b6e7faf56c5edf646ef920c3d57",
+  "chunk_size": 16777216,
+  "total_chunks": 1,
+  "compressed": true,
+  "encrypted": false,
+  "salt_b64": null,
+  "transport": "git",
+  "sender": "",
+  "recipient": "mdasifne@gmail.com",
+  "web_link": "https://github.com/mdasif11996/Largefiletransfer/?git=https%3A%2F%2Fgithub.com%2Fmdasif11996%2FLargefiletransfer.git&branch=gtransfer%2Fgt_20261208_a97160dc&transfer=gt_20261208_a97160dc",
+  "git_repo": "https://github.com/mdasif11996/Largefiletransfer.git",
+  "git_branch": "gtransfer/gt_20261208_a97160dc",
+  "created_at": "2026-12-08T07:55:33.019127+00:00",
+  "chunks": [
+    {
+      "index": 0,
+      "filename": "gt_20261208_a97160dc.part0000.bin",
+      "raw_size": 8921975,
+      "payload_size": 8740851,
+      "sha256": "bfce45e36b8ca059322cd6b4cf75dcd4078a5352b0b9169f9f97d7d09bc79e7f"
+    }
+  ]
+}
